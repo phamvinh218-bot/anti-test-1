@@ -38,6 +38,12 @@
   const mainTabButtons = Array.from(document.querySelectorAll(".main-tab-btn"));
   const tabWorkspaceEl = document.getElementById("tabWorkspace");
   const tabAnalyticsEl = document.getElementById("tabAnalytics");
+  const tabNewsEl = document.getElementById("tabNews");
+
+  // DOM Elements — News Tab
+  const newsGridEl = document.getElementById("newsGrid");
+  const newsMetaEl = document.getElementById("newsMeta");
+  const newsFilterButtons = Array.from(document.querySelectorAll(".news-filter-btn"));
 
   const testSoundBtn = document.getElementById("testSoundBtn");
   const soundToggleBtn = document.getElementById("soundToggleBtn");
@@ -162,7 +168,9 @@
       focus_minutes: 0
     },
     analyticsPeriod: "week",
-    analyticsDate: getLocalDateKey()
+    analyticsDate: getLocalDateKey(),
+    newsCategory: "all",
+    expandedNewsIds: new Set()
   };
 
   let totalMs = state.durations.focus * 60 * 1000;
@@ -396,7 +404,7 @@
 
   // Main Tab Switching
   function switchMainTab(tabName) {
-    if (tabName !== "workspace" && tabName !== "analytics") return;
+    if (tabName !== "workspace" && tabName !== "analytics" && tabName !== "news") return;
     state.activeTab = tabName;
 
     mainTabButtons.forEach(function (btn) {
@@ -407,9 +415,12 @@
 
     tabWorkspaceEl.hidden = tabName !== "workspace";
     tabAnalyticsEl.hidden = tabName !== "analytics";
+    if (tabNewsEl) tabNewsEl.hidden = tabName !== "news";
 
     if (tabName === "analytics") {
       loadAnalytics();
+    } else if (tabName === "news") {
+      renderNews();
     }
   }
 
@@ -1970,6 +1981,221 @@
       renderTasks();
     }).catch(function (err) {
       showNotice("Không thể lọc công việc theo dự án: " + err.message, true);
+    });
+  });
+
+  // News Tab — 10 Curated Guides on Focus & Pomodoro Productivity
+  const NEWS_ARTICLES = [
+    {
+      id: 1,
+      category: "pomodoro",
+      categoryLabel: "Kỹ thuật Pomodoro",
+      readTime: "3 phút đọc",
+      title: "Quy tắc 25/5 nguyên bản: Vì sao 25 phút là điểm khởi đầu lý tưởng?",
+      summary: "Khoảng thời gian 25 phút đủ ngắn để não bộ không ngại bắt đầu, nhưng đủ dài để hoàn thành một đơn vị công việc rõ ràng trước khi nghỉ 5 phút.",
+      detail: "Phương pháp Pomodoro do Francesco Cirillo phát triển dựa trên nguyên tắc chia nhỏ thời gian thành các phiên tập trung không bị ngắt quãng. Khi mới áp dụng, đừng vội kéo dài lên 50–60 phút; hãy giữ 25 phút để rèn thói quen cam kết với một việc duy nhất trong suốt vòng đếm.",
+      takeaway: "Áp dụng ngay: Chọn 1 việc nhỏ nhất trong danh sách và bấm bắt đầu 1 phiên 25 phút trước khi kiểm tra tin nhắn."
+    },
+    {
+      id: 2,
+      category: "pomodoro",
+      categoryLabel: "Kỹ thuật Pomodoro",
+      readTime: "4 phút đọc",
+      title: "Xử lý gián đoạn nội bộ và ngoại cảnh theo nguyên tắc Ghi chú - Trì hoãn",
+      summary: "Khi đang chạy đồng hồ mà chợt nhớ ra việc khác hoặc có người nhắn tin, việc dừng giữa chừng sẽ phá vỡ đà tập trung.",
+      detail: "Thay vì chuyển tab ngay lập tức, hãy ghi nhanh ý nghĩ đó ra giấy hoặc thêm một đầu việc mới vào danh sách rồi quay lại phiên đang chạy. Với các yêu cầu từ bên ngoài không khẩn cấp, hãy hẹn phản hồi ngay sau khi hết phiên (tối đa 20–25 phút sau).",
+      takeaway: "Áp dụng ngay: Tạo thói quen ghi nhanh đầu việc phát sinh vào mục Công việc thay vì làm ngay trong phiên tập trung."
+    },
+    {
+      id: 3,
+      category: "focus",
+      categoryLabel: "Tập trung sâu",
+      readTime: "4 phút đọc",
+      title: "Chi phí chuyển đổi ngữ cảnh: Cái giá đắt của đa nhiệm",
+      summary: "Mỗi lần liếc sang hộp thư hay mạng xã hội, não bộ cần trung bình 15–20 phút để khôi phục hoàn toàn độ sâu suy nghĩ ban đầu.",
+      detail: "Đa nhiệm thực chất là chuyển đổi qua lại liên tục giữa các tác vụ, làm giảm chất lượng đầu ra và tăng cảm giác kiệt sức cuối ngày. Gắn mỗi phiên Pomodoro với đúng 1 công việc hoặc 1 dự án cụ thể giúp loại bỏ hoàn toàn sự mơ hồ khi làm việc.",
+      takeaway: "Áp dụng ngay: Đóng các tab không liên quan và gắn rõ công việc đang làm trước khi nhấn Bắt đầu."
+    },
+    {
+      id: 4,
+      category: "pomodoro",
+      categoryLabel: "Kỹ thuật Pomodoro",
+      readTime: "3 phút đọc",
+      title: "Nghệ thuật ước lượng số phiên Pomodoro cho từng đầu việc",
+      summary: "Ước lượng số phiên giúp bạn biết trước khối lượng thực tế trong ngày và tránh ôm đồm quá nhiều mục tiêu.",
+      detail: "Nếu một công việc cần hơn 4–5 phiên Pomodoro (tương đương trên 2 giờ), hãy tách nhỏ thành các bước con có thể kiểm chứng được. Sau vài ngày theo dõi giữa số phiên dự kiến và thực tế, khả năng lập kế hoạch của bạn sẽ chính xác hơn rõ rệt.",
+      takeaway: "Áp dụng ngay: Đặt mức ước lượng 1–4 phiên cho mỗi công việc mới để dễ kiểm soát tiến độ trong ngày."
+    },
+    {
+      id: 5,
+      category: "energy",
+      categoryLabel: "Năng suất & Năng lượng",
+      readTime: "4 phút đọc",
+      title: "Đừng bỏ qua giờ nghỉ ngắn 5 phút: Cách nghỉ đúng để không tụt năng lượng",
+      summary: "Nghỉ ngắn bằng cách lướt mạng xã hội vẫn khiến mắt và não tiếp nhận thông tin dồn dập, không giúp phục hồi thực sự.",
+      detail: "Trong 5 phút nghỉ giữa các phiên, hãy đứng dậy vươn vai, nhìn ra xa để thư giãn mắt, uống một ngụm nước hoặc hít thở sâu. Sau mỗi 4 phiên tập trung, một khoảng nghỉ dài 15–30 phút sẽ giúp tái tạo sự tỉnh táo cho chặng tiếp theo.",
+      takeaway: "Áp dụng ngay: Rời màn hình trong chế độ Nghỉ ngắn và chỉ quay lại khi nghe tiếng chuông báo hết giờ."
+    },
+    {
+      id: 6,
+      category: "focus",
+      categoryLabel: "Tập trung sâu",
+      readTime: "5 phút đọc",
+      title: "Nhóm các việc vụn vào một khung giờ riêng (Batching) kết hợp Pomodoro",
+      summary: "Trả lời email, duyệt tin nhắn hay xử lý giấy tờ hành chính nên được gom chung vào 1–2 phiên cố định thay vì rải rác cả ngày.",
+      detail: "Khi gom các tác vụ nhỏ có cùng tính chất vào một phiên gắn thẻ tag như 'Hành chính' hoặc 'Trao đổi', bạn giải phóng được các khung giờ vàng buổi sáng cho công việc đòi hỏi tư duy sâu.",
+      takeaway: "Áp dụng ngay: Dành 1 phiên cuối buổi sáng hoặc cuối chiều chuyên xử lý các đầu việc nhỏ theo lô."
+    },
+    {
+      id: 7,
+      category: "energy",
+      categoryLabel: "Năng suất & Năng lượng",
+      readTime: "4 phút đọc",
+      title: "Tìm khung giờ vàng sinh học của bản thân qua báo cáo tuần",
+      summary: "Không phải ai cũng tỉnh táo nhất vào 8 giờ sáng; dữ liệu lịch sử phiên sẽ cho biết khi nào bạn đạt hiệu suất cao nhất.",
+      detail: "Quan sát tab Báo cáo phân tích theo tuần và tháng giúp bạn nhận ra ngày nào trong tuần mình hoàn thành nhiều phiên nhất và dự án nào đang chiếm phần lớn thời gian. Từ đó, hãy xếp các việc khó nhất vào đúng nhịp năng lượng cao của bạn.",
+      takeaway: "Áp dụng ngay: Kiểm tra ngày năng suất cao nhất trong tuần ở tab Báo cáo phân tích để sắp lịch cho tuần tới."
+    },
+    {
+      id: 8,
+      category: "focus",
+      categoryLabel: "Tập trung sâu",
+      readTime: "3 phút đọc",
+      title: "Quy tắc 2 phút khởi động: Vượt qua sự trì hoãn trước khi bấm giờ",
+      summary: "Cảm giác ngại ngần thường đến từ việc hình dung công việc quá lớn, không phải từ bản thân công việc đó.",
+      detail: "Hãy tự nhủ mình chỉ cần mở tài liệu và làm trong 1 phiên Pomodoro đầu tiên với tiêu chuẩn vừa đủ. Một khi bánh xe đã lăn qua 5 phút đầu tiên, lực cản tâm lý sẽ giảm mạnh và bạn dễ dàng đi hết phiên.",
+      takeaway: "Áp dụng ngay: Nếu thấy quá nản, hãy chỉnh thời lượng phiên xuống 15 phút để tạo đà bắt đầu."
+    },
+    {
+      id: 9,
+      category: "pomodoro",
+      categoryLabel: "Kỹ thuật Pomodoro",
+      readTime: "4 phút đọc",
+      title: "Phân loại công việc theo Dự án và Thẻ tag để nhìn rõ bức tranh thời gian",
+      summary: "Làm việc chăm chỉ nhưng không đo lường theo dự án dễ dẫn tới bận rộn cả ngày mà mục tiêu chính vẫn dậm chân.",
+      detail: "Gắn dự án (ví dụ: Phát triển sản phẩm, Học tập) và thẻ tag (ví dụ: Python, Tài liệu, Họp) cho mỗi phiên giúp cuối tuần bạn biết chính xác tỷ lệ thời gian đang chảy vào đâu và điều chỉnh kịp thời.",
+      takeaway: "Áp dụng ngay: Phân loại lại danh sách công việc bằng Dự án và Thẻ tag trước khi bắt đầu ngày làm việc."
+    },
+    {
+      id: 10,
+      category: "energy",
+      categoryLabel: "Năng suất & Năng lượng",
+      readTime: "4 phút đọc",
+      title: "Nghi thức kết thúc ngày làm việc: Tổng kết phiên và dọn đường cho ngày mai",
+      summary: "Dành 5 phút cuối ngày rà soát lại các phiên đã hoàn thành giúp giảm căng thẳng và tránh mang việc vào giấc ngủ.",
+      detail: "Khi kết thúc ngày, hãy đánh dấu hoàn thành những việc đã xong, xem nhanh tổng số phiên hôm nay và chọn sẵn 1–2 việc ưu tiên cho sáng hôm sau. Sáng hôm sau bạn chỉ việc mở đồng hồ lên và bắt đầu ngay không cần suy nghĩ.",
+      takeaway: "Áp dụng ngay: Cuối ngày, xem lại số chấm phiên hôm nay và chọn trước công việc đầu tiên cho ngày mai."
+    }
+  ];
+
+  function renderNews() {
+    if (!newsGridEl) return;
+    const activeCategory = state.newsCategory || "all";
+    const items = activeCategory === "all"
+      ? NEWS_ARTICLES
+      : NEWS_ARTICLES.filter(function (item) {
+          return item.category === activeCategory;
+        });
+
+    if (newsMetaEl) {
+      newsMetaEl.textContent = `Đang hiển thị ${items.length}/${NEWS_ARTICLES.length} bài viết`;
+    }
+
+    newsGridEl.innerHTML = "";
+    items.forEach(function (article) {
+      const isExpanded = state.expandedNewsIds.has(article.id);
+      const card = document.createElement("article");
+      card.className = "news-card";
+
+      const top = document.createElement("div");
+      top.className = "news-card-top";
+
+      const metaLeft = document.createElement("div");
+      metaLeft.className = "news-card-meta";
+
+      const indexBadge = document.createElement("span");
+      indexBadge.className = "news-index";
+      indexBadge.textContent = "#" + String(article.id).padStart(2, "0");
+
+      const pill = document.createElement("span");
+      pill.className = "pill " + (
+        article.category === "pomodoro"
+          ? "pill-accent"
+          : article.category === "focus"
+            ? "pill-blue"
+            : "pill-green"
+      );
+      pill.textContent = article.categoryLabel;
+
+      metaLeft.appendChild(indexBadge);
+      metaLeft.appendChild(pill);
+
+      const readTime = document.createElement("span");
+      readTime.className = "news-read-time";
+      readTime.textContent = article.readTime;
+
+      top.appendChild(metaLeft);
+      top.appendChild(readTime);
+
+      const title = document.createElement("h2");
+      title.className = "news-title";
+      title.textContent = article.title;
+
+      const summary = document.createElement("p");
+      summary.className = "news-summary";
+      summary.textContent = article.summary;
+
+      const detailBox = document.createElement("div");
+      detailBox.className = "news-detail";
+      detailBox.hidden = !isExpanded;
+
+      const detailText = document.createElement("p");
+      detailText.textContent = article.detail;
+
+      const takeaway = document.createElement("div");
+      takeaway.className = "news-takeaway";
+      takeaway.textContent = article.takeaway;
+
+      detailBox.appendChild(detailText);
+      detailBox.appendChild(takeaway);
+
+      const actions = document.createElement("div");
+      actions.className = "news-card-actions";
+
+      const toggleBtn = document.createElement("button");
+      toggleBtn.type = "button";
+      toggleBtn.className = "news-toggle-btn";
+      toggleBtn.setAttribute("aria-expanded", String(isExpanded));
+      toggleBtn.textContent = isExpanded ? "Thu gọn" : "Đọc hướng dẫn chi tiết";
+      toggleBtn.addEventListener("click", function () {
+        if (state.expandedNewsIds.has(article.id)) {
+          state.expandedNewsIds.delete(article.id);
+        } else {
+          state.expandedNewsIds.add(article.id);
+        }
+        renderNews();
+      });
+
+      actions.appendChild(toggleBtn);
+
+      card.appendChild(top);
+      card.appendChild(title);
+      card.appendChild(summary);
+      card.appendChild(detailBox);
+      card.appendChild(actions);
+      newsGridEl.appendChild(card);
+    });
+  }
+
+  newsFilterButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const nextCat = btn.dataset.newsCategory || "all";
+      if (state.newsCategory === nextCat) return;
+      state.newsCategory = nextCat;
+      newsFilterButtons.forEach(function (b) {
+        b.classList.toggle("active", b === btn);
+      });
+      renderNews();
     });
   });
 

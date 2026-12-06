@@ -37,6 +37,17 @@
         >
           Báo cáo phân tích
         </button>
+        <button
+          type="button"
+          id="tabBtnNews"
+          class="main-tab-btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="tabNews"
+          data-tab="news"
+        >
+          Tin tức
+        </button>
       </nav>
 
       <div class="header-actions">
@@ -403,6 +414,29 @@
             </table>
           </div>
         </section>
+      </div>
+    </section>
+
+    <!-- Tab 3: Tin tức & Hướng dẫn tập trung -->
+    <section id="tabNews" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnNews" hidden>
+      <div class="news-shell">
+        <div class="news-header">
+          <div>
+            <h1 class="analytics-title">Tin tức &amp; Hướng dẫn tập trung</h1>
+            <p class="analytics-sub">Tổng hợp 10 bài viết thực hành về Pomodoro, chống xao nhãng và tăng năng suất lao động</p>
+          </div>
+          <div class="news-controls">
+            <div class="news-filters" role="group" aria-label="Lọc theo chủ đề bài viết">
+              <button type="button" class="filter-pill news-filter-btn active" data-news-category="all">Tất cả (10)</button>
+              <button type="button" class="filter-pill news-filter-btn" data-news-category="pomodoro">Kỹ thuật Pomodoro</button>
+              <button type="button" class="filter-pill news-filter-btn" data-news-category="focus">Tập trung sâu</button>
+              <button type="button" class="filter-pill news-filter-btn" data-news-category="energy">Năng suất &amp; Năng lượng</button>
+            </div>
+            <span id="newsMeta" class="panel-meta"></span>
+          </div>
+        </div>
+
+        <div id="newsGrid" class="news-grid" aria-live="polite"></div>
       </div>
     </section>
   </div>
