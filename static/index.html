@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pomodoro — Đồng hồ tập trung &amp; Phân tích năng suất</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-mode="focus" data-theme="light">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>Pomodoro</span>
+      </div>
+
+      <nav class="main-tabs" role="tablist" aria-label="Điều hướng chính">
+        <button
+          type="button"
+          id="tabBtnWorkspace"
+          class="main-tab-btn active"
+          role="tab"
+          aria-selected="true"
+          aria-controls="tabWorkspace"
+          data-tab="workspace"
+        >
+          Đồng hồ &amp; Công việc
+        </button>
+        <button
+          type="button"
+          id="tabBtnAnalytics"
+          class="main-tab-btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="tabAnalytics"
+          data-tab="analytics"
+        >
+          Báo cáo phân tích
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" id="testSoundBtn" class="icon-btn" title="Nghe thử âm báo nhẹ" aria-label="Nghe thử âm báo nhẹ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
+          <span>Nghe thử</span>
+        </button>
+
+        <button type="button" id="soundToggleBtn" class="icon-btn" title="Tắt âm báo" aria-pressed="true" aria-label="Âm báo đang bật">
+          <svg id="soundOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <svg id="soundOffIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+        </button>
+
+        <button type="button" id="themeToggleBtn" class="icon-btn" title="Chuyển sang chế độ Tối" aria-pressed="false" aria-label="Chuyển sang chế độ Tối">
+          <svg id="themeMoonIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+          <svg id="themeSunIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <circle cx="12" cy="12" r="5" />
+            <line x1="12" y1="1" x2="12" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="23" />
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+            <line x1="1" y1="12" x2="3" y2="12" />
+            <line x1="21" y1="12" x2="23" y2="12" />
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Tab 1: Đồng hồ & Công việc -->
+    <main id="tabWorkspace" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnWorkspace">
+      <div class="workspace-grid">
+        <div class="workspace-left">
+          <section class="card" aria-label="Đồng hồ tập trung Pomodoro">
+            <div class="modes" role="tablist" aria-label="Chế độ đồng hồ">
+              <button type="button" class="mode-btn active" role="tab" aria-selected="true" data-mode="focus">Tập trung</button>
+              <button type="button" class="mode-btn" role="tab" aria-selected="false" data-mode="short">Nghỉ ngắn</button>
+              <button type="button" class="mode-btn" role="tab" aria-selected="false" data-mode="long">Nghỉ dài</button>
+            </div>
+
+            <div class="attach-box" aria-label="Phân loại phiên đang chạy">
+              <div class="attach-header">
+                <span class="attach-label">Đang gắn với</span>
+                <button type="button" id="clearAttachBtn" class="attach-clear-btn" hidden>Bỏ chọn</button>
+              </div>
+              <div id="attachSummary" class="attach-summary">Chưa gắn công việc cụ thể</div>
+
+              <div class="attach-selectors">
+                <select id="attachTaskSelect" class="compact-select" aria-label="Chọn công việc cho phiên hiện tại">
+                  <option value="">— Tự chọn dự án &amp; thẻ tag —</option>
+                </select>
+
+                <div id="attachManualFields" class="attach-manual">
+                  <div class="attach-manual-row">
+                    <select id="attachProjectSelect" class="compact-select" aria-label="Chọn dự án cho phiên hiện tại">
+                      <option value="">Không phân loại</option>
+                    </select>
+                    <input
+                      id="attachTagsInput"
+                      class="compact-input"
+                      type="text"
+                      maxlength="120"
+                      placeholder="Thẻ tag (vd: deep-work, đọc-sách)"
+                      aria-label="Nhập thẻ tag cho phiên hiện tại"
+                    />
+                  </div>
+                  <div id="attachTagChips" class="chip-row" aria-label="Chọn nhanh thẻ tag có sẵn"></div>
+                </div>
+              </div>
+            </div>
+
+            <div id="notice" class="notice" role="status" aria-live="polite"></div>
+
+            <div class="timer-wrap">
+              <svg class="progress-svg" viewBox="0 0 244 244" aria-hidden="true">
+                <circle class="progress-track" cx="122" cy="122" r="112"></circle>
+                <circle id="progressBar" class="progress-bar" cx="122" cy="122" r="112"></circle>
+              </svg>
+              <div class="timer-center">
+                <div id="timeDisplay" class="time-display" aria-live="off">25:00</div>
+                <div id="statusLabel" class="status-label">Sẵn sàng tập trung</div>
+              </div>
+            </div>
+
+            <div class="controls">
+              <button type="button" id="startBtn" class="btn btn-primary">Bắt đầu</button>
+              <button type="button" id="pauseBtn" class="btn btn-secondary" disabled>Tạm dừng</button>
+              <button type="button" id="resetBtn" class="btn btn-secondary">Đặt lại</button>
+            </div>
+
+            <div class="duration-panel">
+              <div class="duration-row">
+                <label for="minutesInput" class="duration-label">Tùy chỉnh số phút</label>
+                <div class="stepper">
+                  <button type="button" id="decreaseBtn" class="step-btn" aria-label="Giảm 1 phút">−</button>
+                  <input
+                    id="minutesInput"
+                    class="minutes-input"
+                    type="number"
+                    min="1"
+                    max="180"
+                    step="1"
+                    value="25"
+                    inputmode="numeric"
+                    aria-label="Số phút"
+                  />
+                  <span class="unit-tag">phút</span>
+                  <button type="button" id="increaseBtn" class="step-btn" aria-label="Tăng 1 phút">+</button>
+                </div>
+              </div>
+              <div id="presets" class="presets" aria-label="Chọn nhanh thời lượng"></div>
+            </div>
+          </section>
+
+          <section class="stats-card" aria-label="Thống kê phiên tập trung hôm nay">
+            <div class="stats-left">
+              <div class="stats-title">Phiên hoàn thành hôm nay</div>
+              <div id="statsDate" class="stats-sub"></div>
+            </div>
+            <div class="stats-right">
+              <div id="sessionDots" class="session-dots" aria-hidden="true"></div>
+              <div id="sessionCount" class="session-count">0<span>phiên</span></div>
+            </div>
+          </section>
+        </div>
+
+        <div class="workspace-right">
+          <section class="todo-card" aria-label="Quản lý công việc và phân loại">
+            <div class="todo-header">
+              <div class="todo-title-group">
+                <h2 class="todo-title">Công việc &amp; Phân loại</h2>
+                <span id="todoSummary" class="todo-summary"></span>
+              </div>
+              <button type="button" id="clearDoneTodosBtn" class="todo-clear-done" hidden>Xóa đã xong</button>
+            </div>
+
+            <div class="task-filters">
+              <div class="filter-pills" role="group" aria-label="Lọc theo trạng thái công việc">
+                <button type="button" class="filter-pill active" data-done-filter="all">Tất cả</button>
+                <button type="button" class="filter-pill" data-done-filter="false">Chưa xong</button>
+                <button type="button" class="filter-pill" data-done-filter="true">Đã xong</button>
+              </div>
+              <select id="taskProjectFilter" class="compact-select filter-project-select" aria-label="Lọc công việc theo dự án">
+                <option value="">Tất cả dự án</option>
+              </select>
+            </div>
+
+            <form id="todoForm" class="todo-form-stack" autocomplete="off">
+              <div class="todo-form-main">
+                <input
+                  id="todoInput"
+                  class="todo-input"
+                  type="text"
+                  maxlength="160"
+                  placeholder="Thêm việc cần làm..."
+                  aria-label="Tên công việc mới"
+                />
+                <label class="estimate-field" title="Số phiên Pomodoro dự kiến">
+                  <span class="estimate-label">Dự kiến</span>
+                  <input
+                    id="todoEstimateInput"
+                    class="estimate-input"
+                    type="number"
+                    min="1"
+                    max="50"
+                    step="1"
+                    value="1"
+                    aria-label="Số phiên dự kiến"
+                  />
+                  <span class="estimate-unit">phiên</span>
+                </label>
+                <button type="submit" class="todo-add-btn">Thêm</button>
+              </div>
+
+              <div class="todo-form-meta">
+                <div class="project-picker">
+                  <select id="taskProjectSelect" class="compact-select" aria-label="Chọn dự án cho công việc mới">
+                    <option value="">Không phân loại</option>
+                  </select>
+                  <input
+                    id="taskNewProjectInput"
+                    class="compact-input"
+                    type="text"
+                    maxlength="80"
+                    placeholder="Hoặc tên dự án mới..."
+                    aria-label="Nhập tên dự án mới"
+                  />
+                  <input
+                    id="taskNewProjectColor"
+                    class="color-input"
+                    type="color"
+                    value="#d95d39"
+                    title="Chọn màu cho dự án mới"
+                    aria-label="Chọn màu cho dự án mới"
+                  />
+                </div>
+
+                <div class="tag-picker">
+                  <input
+                    id="taskTagsInput"
+                    class="compact-input"
+                    type="text"
+                    maxlength="120"
+                    placeholder="Thẻ tag cách nhau bởi dấu phẩy (vd: backend, quan-trọng)"
+                    aria-label="Thẻ tag cho công việc mới"
+                  />
+                  <div id="taskFormTagChips" class="chip-row" aria-label="Chọn nhanh thẻ tag có sẵn"></div>
+                </div>
+              </div>
+            </form>
+
+            <ul id="todoList" class="todo-list" aria-live="polite"></ul>
+            <p id="todoEmpty" class="todo-empty">Chưa có công việc nào. Hãy thêm việc đầu tiên ở trên!</p>
+          </section>
+
+          <p class="hint">Phím tắt: <kbd>Space</kbd> Bắt đầu / Tạm dừng &nbsp;·&nbsp; <kbd>R</kbd> Đặt lại</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- Tab 2: Báo cáo phân tích -->
+    <section id="tabAnalytics" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnAnalytics" hidden>
+      <div class="analytics-stack">
+        <div class="panel analytics-toolbar">
+          <div class="toolbar-left">
+            <div class="period-switch" role="group" aria-label="Chọn kỳ báo cáo">
+              <button type="button" class="period-btn active" data-period="week">Theo tuần</button>
+              <button type="button" class="period-btn" data-period="month">Theo tháng</button>
+            </div>
+            <div class="range-info">
+              <span id="analyticsRangeLabel" class="range-label">Đang tải...</span>
+              <span id="analyticsRangeSub" class="range-sub">Tổng hợp trực tiếp từ cơ sở dữ liệu</span>
+            </div>
+          </div>
+
+          <div class="toolbar-right">
+            <input
+              type="date"
+              id="analyticsDateInput"
+              class="compact-input date-input"
+              aria-label="Chọn ngày tham chiếu báo cáo"
+            />
+            <button type="button" id="analyticsTodayBtn" class="btn btn-secondary btn-sm">Hôm nay</button>
+            <button type="button" id="analyticsRefreshBtn" class="btn btn-secondary btn-sm">Làm mới</button>
+          </div>
+        </div>
+
+        <div id="analyticsError" class="notice notice-error" role="alert"></div>
+
+        <section class="kpi-grid" aria-label="Các chỉ số năng suất chính">
+          <article class="kpi-card">
+            <span class="kpi-label">Tổng số phiên</span>
+            <span id="kpiTotalSessions" class="kpi-value accent">0 phiên</span>
+            <span id="kpiAvgSessions" class="kpi-sub">Trung bình 0 phiên/ngày</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-label">Tổng giờ tập trung</span>
+            <span id="kpiTotalHours" class="kpi-value">0 giờ</span>
+            <span id="kpiTotalMinutes" class="kpi-sub">0 phút hoàn thành</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-label">Ngày năng suất cao nhất</span>
+            <span id="kpiBestDayTitle" class="kpi-value kpi-value-md">Chưa có dữ liệu</span>
+            <span id="kpiBestDaySub" class="kpi-sub">Hãy hoàn thành phiên đầu tiên</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-label">Xu hướng</span>
+            <span id="kpiTrendLabel" class="kpi-value kpi-value-md">Chưa có dữ liệu</span>
+            <div class="kpi-trend-row">
+              <span id="kpiTrendBadge" class="trend-badge trend-neutral">0 phiên</span>
+              <span id="kpiPrevCompare" class="kpi-sub"></span>
+            </div>
+          </article>
+        </section>
+
+        <section class="panel" aria-label="Biểu đồ số phiên tập trung theo ngày">
+          <div class="panel-header">
+            <h2 class="panel-title">Biểu đồ phiên tập trung theo ngày</h2>
+            <span id="chartMeta" class="panel-meta">Đơn vị: số phiên Pomodoro hoàn thành</span>
+          </div>
+
+          <div id="chartWrap" class="chart-wrap">
+            <div id="analyticsChartContainer" class="svg-chart-host"></div>
+            <div id="chartTooltip" class="chart-tooltip" hidden></div>
+          </div>
+
+          <p id="chartEmpty" class="analytics-empty" hidden>
+            Chưa có phiên tập trung nào trong khoảng thời gian này. Hãy hoàn thành một phiên ở tab Đồng hồ &amp; Công việc để xem biểu đồ.
+          </p>
+
+          <div id="chartLegend" class="chart-legend" aria-hidden="true">
+            <span class="legend-item"><span class="legend-dot dot-best"></span>Ngày cao nhất</span>
+            <span class="legend-item"><span class="legend-dot dot-today"></span>Hôm nay</span>
+            <span class="legend-item"><span class="legend-dot dot-active"></span>Ngày có phiên</span>
+            <span class="legend-item"><span class="legend-dot dot-avg"></span>Đường trung bình</span>
+          </div>
+        </section>
+
+        <div class="breakdown-grid">
+          <section class="panel" aria-label="Phân bổ theo Dự án">
+            <div class="panel-header">
+              <h2 class="panel-title">Phân bổ theo Dự án</h2>
+              <span id="projectBreakdownMeta" class="panel-meta"></span>
+            </div>
+            <div id="projectBreakdownList" class="breakdown-list"></div>
+          </section>
+
+          <section class="panel" aria-label="Phân bổ theo Thẻ tag">
+            <div class="panel-header">
+              <h2 class="panel-title">Phân bổ theo Thẻ tag</h2>
+              <span id="tagBreakdownMeta" class="panel-meta"></span>
+            </div>
+            <div id="tagBreakdownList" class="breakdown-list"></div>
+          </section>
+        </div>
+
+        <section class="panel" aria-label="Nhận định xu hướng và 3 gợi ý cải thiện">
+          <div class="panel-header">
+            <h2 class="panel-title">Nhận định xu hướng &amp; 3 gợi ý cải thiện lịch làm việc</h2>
+            <span class="panel-meta">Cá nhân hóa theo dữ liệu thực tế của bạn</span>
+          </div>
+          <div id="trendSummaryBox" class="trend-box"></div>
+          <div id="recommendationsGrid" class="rec-grid"></div>
+        </section>
+
+        <section class="panel" aria-label="Lịch sử phiên gần đây">
+          <div class="panel-header">
+            <h2 class="panel-title">Lịch sử phiên gần đây</h2>
+            <span id="recentSessionsMeta" class="panel-meta"></span>
+          </div>
+          <div id="recentSessionsEmpty" class="analytics-empty" hidden>
+            Chưa có phiên tập trung nào được ghi nhận trong khoảng thời gian này.
+          </div>
+          <div id="recentSessionsTableWrap" class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Thời gian</th>
+                  <th>Chế độ</th>
+                  <th>Thời lượng</th>
+                  <th>Công việc</th>
+                  <th>Dự án</th>
+                  <th>Thẻ tag</th>
+                </tr>
+              </thead>
+              <tbody id="recentSessionsBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
